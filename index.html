@@ -1016,6 +1016,13 @@ button.cell:active{background:var(--s2)}
 /* equal-width tabs: first flush left, last flush right, labels centred */
 .ptabs{gap:0}
 .ptabs button,.ptabs button[aria-selected=false],.ptabs button[aria-selected=true]{flex:1 1 0;min-width:0;padding:0 8px;justify-content:center;text-align:center;white-space:nowrap}
+/* nav bar material: uniform blur behind the whole bar (status bar + buttons), soft fade only below it */
+.nb::before{inset:0 0 -34px 0;
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--nbbg,var(--bg)) 58%,transparent) 0,color-mix(in srgb,var(--nbbg,var(--bg)) 50%,transparent) calc(100% - 40px),transparent 100%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 38px),transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 38px),transparent 100%);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);transition:opacity .25s ease}
+.avprev{transition:background-color .35s ease}
+.mopts{padding-top:7px;padding-bottom:9px;margin-top:-5px;scroll-padding-left:16px}
 
 </style>
 </head>
@@ -1847,16 +1854,34 @@ function avSheet(){const T=t(),tab=S.avTab||'moji',c=S.mj;
     <label class="btn sec" style="cursor:pointer;margin-top:10px">${I.photo.replace('<svg','<svg width="18" height="18"')}${esc(T.mj.pickPng)}<input type="file" accept="image/png,image/*" id="avmemo" hidden></label>
     <div class="howto"><b>${esc(T.mj.howT)}</b><ol>${T.mj.how.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>
     <div class="lh" style="padding-left:4px">${esc(T.mj.bg)}</div><div class="mopts">${MJ.bg.map(v=>`<button class="mo${(S.avDraft&&S.avDraft.bg||S.avBg)===v?' on':''}" data-avbg="${v}"><span class="sw" style="background:${v}"></span></button>`).join('')}</div>`;
-  customSheet(`<div class="hd"><span class="t3">${esc(T.mj.title)}</span><button class="cb" data-avok style="width:auto;padding:0 14px;border-radius:18px;font-size:15px;font-weight:600;background:#fff;color:var(--ink)">${esc(T.doneBtn)}</button></div>
+  const full=`<div class="hd"><span class="t3">${esc(T.mj.title)}</span><button class="cb" data-avok style="width:auto;padding:0 14px;border-radius:18px;font-size:15px;font-weight:600;background:#fff;color:var(--ink)">${esc(T.doneBtn)}</button></div>
    <div class="bd"><div class="avprev" style="background-color:${prevBg};${prevURL?`background-image:url('${prevURL}')`:''}">${prevURL?'':esc(NAME[S.lang][0])}</div>
-   <div class="seg" style="--n:3;margin:14px 0 6px"><span class="th" style="width:calc((100% - 6px)/3);transform:translateX(${['moji','memoji','photo'].indexOf(tab)*100}%)"></span><button data-avtab="moji" aria-pressed="${tab==='moji'}">${esc(T.mj.tabs[0])}</button><button data-avtab="memoji" aria-pressed="${tab==='memoji'}">Memoji</button><button data-avtab="photo" aria-pressed="${tab==='photo'}">${esc(T.mj.tabs[1])}</button></div>${body}</div>`);
-  const bdEl=document.querySelector('.sheet .bd');if(S.avScroll&&bdEl)bdEl.scrollTop=S.avScroll;
+   <div class="seg" style="--n:3;margin:14px 0 6px"><span class="th" style="width:calc((100% - 6px)/3);transform:translateX(${['moji','memoji','photo'].indexOf(tab)*100}%)"></span><button data-avtab="moji" aria-pressed="${tab==='moji'}">${esc(T.mj.tabs[0])}</button><button data-avtab="memoji" aria-pressed="${tab==='memoji'}">Memoji</button><button data-avtab="photo" aria-pressed="${tab==='photo'}">${esc(T.mj.tabs[1])}</button></div><div class="avbody" data-tab="${tab}">${body}</div></div>`;
+  const cur=document.querySelector('#sheet .sheet .avprev');
+  if(!cur){customSheet(full);const bdEl=document.querySelector('.sheet .bd');if(S.avScroll&&bdEl)bdEl.scrollTop=S.avScroll;}
+  else avPatch(full);
+  avBind();}
+
+function avPatch(html){const sh=document.querySelector('#sheet .sheet'),tmp=document.createElement('div');tmp.innerHTML=html;
+  const op=sh.querySelector('.avprev'),np=tmp.querySelector('.avprev');
+  if(op.getAttribute('style')!==np.getAttribute('style')||op.textContent!==np.textContent){op.setAttribute('style',np.getAttribute('style'));op.textContent=np.textContent;
+    op.getAnimations().forEach(a=>a.cancel());op.animate([{transform:'scale(.93)'},{transform:'scale(1.02)',offset:.6},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.32,.72,0,1)'});}
+  const os=sh.querySelector('.seg'),ns=tmp.querySelector('.seg');os.querySelector('.th').style.transform=ns.querySelector('.th').style.transform;
+  os.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',ns.querySelectorAll('button')[i].getAttribute('aria-pressed')));
+  const ob=sh.querySelector('.avbody'),nb2=tmp.querySelector('.avbody');
+  if(ob.dataset.tab!==nb2.dataset.tab){const bd=sh.querySelector('.bd'),h0=ob.offsetHeight;
+    ob.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'}).onfinish=()=>{ob.replaceWith(nb2);bd.scrollTop=0;
+      nb2.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:360,easing:'cubic-bezier(.32,.72,0,1)'});avBind();};return;}
+  const oo=ob.querySelectorAll('.mo'),no=nb2.querySelectorAll('.mo');
+  if(oo.length!==no.length){ob.replaceWith(nb2);avBind();return;}
+  oo.forEach((b,i)=>{const n=no[i];if(b.className!==n.className)b.className=n.className;const om=b.querySelector('.mini'),nm_=n.querySelector('.mini');if(om&&nm_&&om.getAttribute('style')!==nm_.getAttribute('style'))om.setAttribute('style',nm_.getAttribute('style'));});
+  avBind();}
+function avBind(){const T=t();
   const f=$('avfile');if(f)f.onchange=()=>{const x=f.files[0];if(x){S.avDraft={url:URL.createObjectURL(x),bg:'var(--s2)',kind:'photo'};avSheet();}};
   const mf=$('avmemo');if(mf)mf.onchange=()=>{const x=mf.files[0];if(x){S.avDraft={url:URL.createObjectURL(x),bg:(S.avDraft&&S.avDraft.bg)||MJ.bg[4],kind:'memoji'};avSheet();}};
   const pz=$('avpaste');if(pz)pz.onpaste=e=>{e.preventDefault();const items=[...(e.clipboardData||{}).items||[]];const it=items.find(x=>x.type.startsWith('image/'));
     if(it){const fl=it.getAsFile();S.avDraft={url:URL.createObjectURL(fl),bg:(S.avDraft&&S.avDraft.bg)||MJ.bg[4],kind:'memoji'};avSheet();toast(T.mj.pasted);}
     else{const html=e.clipboardData.getData('text/html');const m=html&&html.match(/<img[^>]+src="([^"]+)"/);if(m&&/^(data:image|blob:|https:)/.test(m[1])){S.avDraft={url:m[1],bg:MJ.bg[4],kind:'memoji'};avSheet();}else toast(T.mj.noImg);}};}
-
 scr.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;const keepS=()=>{const bd=document.querySelector('.sheet .bd');S.avScroll=bd?bd.scrollTop:0;};
   if('avopen' in d){S.avTab=S.avTab||'moji';S.avDraft=null;S.avScroll=0;avSheet();}
   else if(d.avtab){S.avTab=d.avtab;S.avScroll=0;avSheet();}
