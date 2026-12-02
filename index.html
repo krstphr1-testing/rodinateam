@@ -1023,6 +1023,11 @@ button.cell:active{background:var(--s2)}
   -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);transition:opacity .25s ease}
 .avprev{transition:background-color .35s ease}
 .mopts{padding-top:7px;padding-bottom:9px;margin-top:-5px;scroll-padding-left:16px}
+/* real phones: drop the nav bar buttons a little below the system status-bar blur */
+@media (max-width:760px){
+  .dev,.dev[data-dev]{--nbh:calc(var(--sat) + 64px)!important}
+  .nb{padding-top:calc(var(--sat) + 12px)}
+}
 
 </style>
 </head>
